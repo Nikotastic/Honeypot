@@ -14,8 +14,8 @@ services:
     environment:
       HONEYPOT_HOST: 0.0.0.0
       HONEYPOT_PORT: 2222
-    ports:
-      - "2222:2222"
+      ports:
+      - "${HONEYPOT_PUBLIC_PORT:-2222}:2222"
     volumes:
       - ./data:/app/data
     mem_limit: 256m
