@@ -222,11 +222,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Llave de servidor 
-ssh_host_key*
-
-# Base de datos con datos de los atacantes
-honeypot.db
+# Datos en tiempo de ejecución: base de datos y llaves
+data/
 
 # Secretos
 .env

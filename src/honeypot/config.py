@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     # Servidor
     host: str = "127.0.0.1"
     port: int = 2222
-    host_key: str = "ssh_host_key"
-    db_path: str = "honeypot.db"
+    host_key: str = "data/ssh_host_key"
+    db_path: str = "data/honeypot.db"
 
     # LLM
     llm_provider: Literal["gemini", "none"] = "none"

@@ -3,6 +3,7 @@
 import sqlite3
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -54,6 +55,8 @@ def now() -> str:
 
 class Storage:
     def __init__(self, path: str = "honeypot.db") -> None:
+        if path != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(path)
         self.conn.executescript(SCHEMA)
         self.conn.commit()
