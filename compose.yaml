@@ -1,0 +1,36 @@
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  restart: unless-stopped
+
+services:
+  honeypot:
+    <<: *hardening
+    build: .
+    command: honeypot
+    env_file: .env
+    environment:
+      HONEYPOT_HOST: 0.0.0.0
+      HONEYPOT_PORT: 2222
+    ports:
+      - "2222:2222"
+    volumes:
+      - ./data:/app/data
+    mem_limit: 256m
+    pids_limit: 100
+
+  dashboard:
+    <<: *hardening
+    build: .
+    command: honeypot-dashboard
+    env_file: .env
+    environment:
+      HONEYPOT_DASHBOARD_HOST: 0.0.0.0
+      HONEYPOT_DASHBOARD_PORT: 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data:ro
+    mem_limit: 256m
