@@ -6,7 +6,7 @@
 import logging
 import time
 
-from honeypot.db.storage import Storage
+from honeypot.shell.ports import ResponseStore
 from honeypot.llm.client import LLMClient, LLMError
 from honeypot.llm.prompts import SYSTEM_PROMPT, build_prompt
 from honeypot.shell.filesystem import HOME, Directory, FakeFilesystem, File
@@ -52,7 +52,7 @@ class Shell:
         self,
         llm: LLMClient | None = None,
         max_llm_calls: int = 20,
-        storage: Storage | None = None,
+        storage: ResponseStore | None = None,
         session_id: str = "",
     ) -> None:
 

@@ -70,3 +70,33 @@ def test_cached_answers_work_after_llm_limit():
 
     assert repeated == "15Gi\r\n"
     assert sources(storage) == ["llm", "limit", "cache"]
+
+class DictStore:
+    """Implementación en memoria del puerto ResponseStore, sin base de datos."""
+
+    def __init__(self) -> None:
+        self.cache: dict[tuple[str, str], str] = {}
+        self.sources: list[str] = []
+
+    def get_cached(self, cwd: str, command: str) -> str | None:
+        return self.cache.get((cwd, command))
+
+    def save_cache(self, cwd: str, command: str, output: str) -> None:
+        self.cache[(cwd, command)] = output
+
+    def record_llm_call(
+        self, session_id: str, command: str, source: str, latency_ms: int | None
+    ) -> None:
+        self.sources.append(source)
+
+
+def test_shell_works_with_any_store_that_follows_the_port():
+    store = DictStore()
+    llm = FakeLLMClient(reply="15Gi")
+    shell = Shell(llm=llm, storage=store)
+
+    run(shell, "free -h")
+    run(shell, "free -h")
+
+    assert len(llm.calls) == 1
+    assert store.sources == ["llm", "cache"]
