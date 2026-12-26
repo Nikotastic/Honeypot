@@ -6,11 +6,11 @@ from functools import partial
 
 import asyncssh
 
-from honeypot.commands import Shell
 from honeypot.config import Settings
-from honeypot.filesystem import HONEYTOKEN_PASSWORD
-from honeypot.llm import LLMClient, build_llm
-from honeypot.storage import Storage
+from honeypot.db.storage import Storage
+from honeypot.llm.client import LLMClient, build_llm
+from honeypot.shell.filesystem import HONEYTOKEN_PASSWORD
+from honeypot.shell.shell import Shell
 
 SERVER_VERSION = "OpenSSH_8.9p1 Ubuntu-3ubuntu0.6"
 FAILED_ATTEMPTS_BEFORE_LOGIN = 1
@@ -52,7 +52,7 @@ async def handle_client(
             # Espera a que el atacante escriba un comando y presione enter
             line = await process.stdin.readline()
 
-        # Eventos de cambio de tamaño de la terminal (por ejemplo, cuando el atacante cambia el tamaño de la ventana de la terminal)
+        # El atacante cambió el tamaño de la ventana de su terminal
         except asyncssh.TerminalSizeChanged:
             continue
 

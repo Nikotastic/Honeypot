@@ -72,7 +72,7 @@ def llm_stats(conn: sqlite3.Connection) -> list[dict]:
 
 
 def recent_sessions(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
-    """Devuelve las sesiones más recientes, con el número de intentos de login y comandos ejecutados"""
+    """Sesiones más recientes, con su número de intentos de login y de comandos."""
     rows = conn.execute(
         """
         SELECT

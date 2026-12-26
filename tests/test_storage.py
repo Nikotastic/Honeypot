@@ -1,4 +1,4 @@
-from honeypot.storage import Storage
+from honeypot.db.storage import Storage
 
 
 def test_session_is_saved_with_logins_and_commands():

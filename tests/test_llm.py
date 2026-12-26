@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from honeypot.config import Settings
-from honeypot.llm import FakeLLMClient, LLMError, build_llm
+from honeypot.llm.client import FakeLLMClient, LLMError, build_llm
 
 
 def test_fake_client_returns_reply_and_records_calls():

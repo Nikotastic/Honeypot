@@ -1,10 +1,10 @@
 [project]
 name = "honeypot"
 version = "0.1.0"
-description = "Add your description here"
+description = "SSH honeypot that uses an LLM to simulate a realistic Linux shell"
 readme = "README.md"
 authors = [
-    { name = "Your Name", email = "veasqueznikol10@gmail.com" }
+    { name = "Nikol Velásquez", email = "velasqueznikol10@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -16,8 +16,8 @@ dependencies = [
 ]
 
 [project.scripts]
-honeypot = "honeypot.server:main"
-honeypot-dashboard = "honeypot.dashboard:main"
+honeypot = "honeypot.ssh.server:main"
+honeypot-dashboard = "honeypot.dashboard.app:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

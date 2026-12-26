@@ -7,8 +7,8 @@ from typing import Annotated
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query
 
-from honeypot import queries
 from honeypot.config import Settings
+from honeypot.db import queries
 
 settings = Settings()
 app = FastAPI(title="Honeypot Dashboard", version="1.0")

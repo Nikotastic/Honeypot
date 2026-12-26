@@ -3,9 +3,9 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from honeypot import queries
-from honeypot.dashboard import app, get_db
-from honeypot.storage import Storage
+from honeypot.dashboard.app import app, get_db
+from honeypot.db import queries
+from honeypot.db.storage import Storage
 
 
 @pytest.fixture

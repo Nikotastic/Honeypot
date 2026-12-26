@@ -1,11 +1,11 @@
-"""Prueba manual: le pide al LLM la salida de un comando y la compara con la salida real del comando."""
+"""Prueba manual: compara la respuesta del LLM con la salida real de un comando."""
 
 import asyncio
 import sys
 import time
 
 from honeypot.config import Settings
-from honeypot.llm import build_llm
+from honeypot.llm.client import build_llm
 
 SYSTEM = (
     "You are the terminal of an Ubuntu 22.04 server. "

@@ -1,8 +1,8 @@
 import asyncio
 
-from honeypot.commands import Shell
-from honeypot.llm import FakeLLMClient
-from honeypot.storage import Storage
+from honeypot.db.storage import Storage
+from honeypot.llm.client import FakeLLMClient
+from honeypot.shell.shell import Shell
 
 
 def run(shell: Shell, line: str) -> str:

@@ -2,9 +2,9 @@ import asyncio
 
 import pytest
 
-from honeypot.commands import HOSTNAME, Shell, clean_output
-from honeypot.llm import FakeLLMClient
-from honeypot.prompts import SYSTEM_PROMPT
+from honeypot.llm.client import FakeLLMClient
+from honeypot.llm.prompts import SYSTEM_PROMPT
+from honeypot.shell.shell import HOSTNAME, Shell, clean_output
 
 
 def run(shell: Shell, line: str) -> str:

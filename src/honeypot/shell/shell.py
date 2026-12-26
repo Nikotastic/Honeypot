@@ -1,12 +1,15 @@
-"""Shell falsa: interpreta los comandos del atacante."""
+"""Shell falsa de una sesión.
+
+ Cada atacante tiene su propia shell, con su propio directorio de trabajo.
+"""
 
 import logging
 import time
 
-from honeypot.filesystem import HOME, Directory, FakeFilesystem, File
-from honeypot.llm import LLMClient, LLMError
-from honeypot.prompts import SYSTEM_PROMPT, build_prompt
-from honeypot.storage import Storage
+from honeypot.db.storage import Storage
+from honeypot.llm.client import LLMClient, LLMError
+from honeypot.llm.prompts import SYSTEM_PROMPT, build_prompt
+from honeypot.shell.filesystem import HOME, Directory, FakeFilesystem, File
 
 log = logging.getLogger("honeypot")
 

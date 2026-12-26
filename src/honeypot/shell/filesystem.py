@@ -31,7 +31,8 @@ def build_filesystem() -> Directory:
                         "#!/bin/bash\n"
                         'mysqldump -u admin -p"$DB_PASS" prod > /var/backups/prod.sql\n'
                     ),
-                    # Nota: este archivo contiene credenciales de base de datos que el atacante puede robar "honeytoken"
+                    # Honeytoken: credenciales falsas que el atacante puede "robar".
+                    # Si luego las usa para entrar, el servidor lanza una alerta.
                     "notes.txt": File(
                         "TODO: rotate DB credentials before Friday\n"
                         "db_user=admin\n"
