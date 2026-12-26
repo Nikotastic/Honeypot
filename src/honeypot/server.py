@@ -156,10 +156,10 @@ async def start_server() -> None:
 
 def main() -> None:
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.WARNING,
         format="%(asctime)s [%(levelname)s] %(message)s",
     )
-    logging.getLogger("asyncssh").setLevel(logging.WARNING)
+    log.setLevel(logging.INFO)
     try:
         asyncio.run(start_server())
     except KeyboardInterrupt:
