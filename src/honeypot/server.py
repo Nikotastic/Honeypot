@@ -1,3 +1,5 @@
+"""Se encarga de manejar la conexion SSH: logueo, shell interactiva y comandos directos."""
+
 import asyncio
 import logging
 from functools import partial
@@ -5,19 +7,12 @@ from functools import partial
 import asyncssh
 
 from honeypot.commands import Shell
+from honeypot.config import Settings
 from honeypot.filesystem import HONEYTOKEN_PASSWORD
 from honeypot.storage import Storage
 
-DB_PATH = "honeypot.db"
-
-""" Se encarga de manejar la conexion SSH: logueo, shell interactiva y comandos directos. """
-
-HOST = "127.0.0.1"
-PORT = 2222
-HOST_KEY = "ssh_host_key"
 SERVER_VERSION = "OpenSSH_8.9p1 Ubuntu-3ubuntu0.6"
 FAILED_ATTEMPTS_BEFORE_LOGIN = 1
-
 
 WELCOME = (
     "Welcome to Ubuntu 22.04.2 LTS (GNU/Linux 5.15.0-105-generic x86_64)\r\n"
@@ -129,18 +124,21 @@ class HoneypotSSHServer(asyncssh.SSHServer):
 
 # Inicia el servidor SSH
 async def start_server() -> None:
-    storage = Storage(DB_PATH)
+    settings = Settings()
+    storage = Storage(settings.db_path)
     try:
         await asyncssh.create_server(
             partial(HoneypotSSHServer, storage=storage),
-            HOST,
-            PORT,
-            server_host_keys=[HOST_KEY],
+            settings.host,
+            settings.port,
+            server_host_keys=[settings.host_key],
             server_version=SERVER_VERSION,
             process_factory=partial(handle_client, storage=storage),
         )
-        log.info("Honeypot escuchando en %s:%s", HOST, PORT)
-        await asyncio.Event().wait()  # Mantener el servidor en ejecución
+        log.info("Honeypot escuchando en %s:%s", settings.host, settings.port)
+        await (
+            asyncio.Event().wait()
+        )  # Mantiene el servidor corriendo hasta que se interrumpa con Ctrl+C
     finally:
         storage.close()
 

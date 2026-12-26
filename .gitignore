@@ -227,3 +227,6 @@ ssh_host_key*
 
 # Base de datos con datos de los atacantes
 honeypot.db
+
+# Secretos
+.env
