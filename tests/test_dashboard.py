@@ -87,3 +87,10 @@ def test_pages_send_strict_content_security_policy(client):
 
 def test_static_script_is_served(client):
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_index_serves_dashboard(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "Contraseñas más probadas" in response.text

@@ -43,6 +43,14 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/sessions/{session_id}", include_in_schema=False)
+def session_page(session_id: str) -> FileResponse:
+    return FileResponse(STATIC_DIR / "session.html")
+
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
 def get_db() -> Iterator[sqlite3.Connection]:
     """Abre una conexión por petición y la cierra al terminar."""
     conn = queries.connect_readonly(settings.db_path)

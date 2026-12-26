@@ -1,3 +1,4 @@
+import {el, formatDate, formatDuration, getJSON} from "../static/common.js"
 "use strict";
 
 const REFRESH_SECONDS = 30;
@@ -17,21 +18,6 @@ const SOURCE_LABELS = {
   error: "Error / timeout",
   limit: "Límite alcanzado",
 };
-
-async function getJSON(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path} respondió ${response.status}`);
-  return response.json();
-}
-
-// Crea un elemento con texto. Usa textContent, NUNCA innerHTML:
-// los datos vienen de atacantes y deben mostrarse como texto, no ejecutarse.
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = String(text);
-  if (className) node.className = className;
-  return node;
-}
 
 function renderSummary(data) {
   const tiles = Object.entries(SUMMARY_LABELS).map(([key, label]) => {
@@ -77,20 +63,18 @@ function renderRows(id, rows, cells) {
   body.replaceChildren(
     ...rows.map((data) => {
       const row = el("tr");
-      row.append(...cells.map((cell) => el("td", cell(data))));
+      row.append(
+        ...cells.map((cell) => {
+          const value = cell(data);
+          const td = el("td");
+          if (value instanceof Node) td.append(value);
+          else td.textContent = String(value);
+          return td;
+        }),
+      );
       return row;
     }),
   );
-}
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "medium" });
-}
-
-function formatDuration(start, end) {
-  if (!end) return "en curso";
-  const seconds = Math.round((new Date(end) - new Date(start)) / 1000);
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
 async function load() {
@@ -113,7 +97,11 @@ async function load() {
       (r) => (r.avg_latency_ms === null ? "—" : `${r.avg_latency_ms} ms`),
     ]);
     renderRows("sessions", sessions, [
-      (r) => formatDate(r.started_at),
+      (r) => {
+        const link = el("a", formatDate(r.started_at));
+        link.href = `/sessions/${encodeURIComponent(r.id)}`;
+        return link;
+      },
       (r) => r.ip,
       (r) => formatDuration(r.started_at, r.ended_at),
       (r) => r.login_attempts,
