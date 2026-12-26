@@ -71,6 +71,7 @@ def test_cached_answers_work_after_llm_limit():
     assert repeated == "15Gi\r\n"
     assert sources(storage) == ["llm", "limit", "cache"]
 
+
 class DictStore:
     """Implementación en memoria del puerto ResponseStore, sin base de datos."""
 

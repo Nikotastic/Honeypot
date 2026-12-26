@@ -3,10 +3,10 @@
 import asyncio
 import logging
 from functools import partial
+from pathlib import Path
 
 import asyncssh
 
-from pathlib import Path
 from honeypot.config import Settings
 from honeypot.db.storage import Storage
 from honeypot.llm.client import LLMClient, build_llm
@@ -125,7 +125,8 @@ class HoneypotSSHServer(asyncssh.SSHServer):
         if success:
             log.info("Login exitoso | ip=%s | usuario=%s", self.ip, username)
         return success
-    
+
+
 def load_host_key(path: str) -> asyncssh.SSHKey:
     """Carga la llave del servidor. Si no existe, la genera y la guarda."""
     key_path = Path(path)
@@ -135,6 +136,7 @@ def load_host_key(path: str) -> asyncssh.SSHKey:
         key.write_private_key(key_path)
         log.warning("Llave de host nueva generada en %s", key_path)
     return asyncssh.read_private_key(key_path)
+
 
 # Inicia el servidor SSH
 async def start_server() -> None:

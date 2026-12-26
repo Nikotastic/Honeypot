@@ -71,6 +71,7 @@ def test_readonly_connection_cannot_write(db_path):
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute("DELETE FROM sessions")
 
+
 def test_index_serves_html(client):
     response = client.get("/")
 

@@ -1,15 +1,15 @@
 """Shell falsa de una sesión.
 
- Cada atacante tiene su propia shell, con su propio directorio de trabajo.
+Cada atacante tiene su propia shell, con su propio directorio de trabajo.
 """
 
 import logging
 import time
 
-from honeypot.shell.ports import ResponseStore
 from honeypot.llm.client import LLMClient, LLMError
 from honeypot.llm.prompts import SYSTEM_PROMPT, build_prompt
 from honeypot.shell.filesystem import HOME, Directory, FakeFilesystem, File
+from honeypot.shell.ports import ResponseStore
 
 log = logging.getLogger("honeypot")
 
@@ -46,7 +46,7 @@ def clean_output(text: str) -> str:
 
 
 class Shell:
-    """Una shell por sesion: cada atacante tiene su propia shell, con su propio directorio de trabajo y variables de entorno."""
+    """Shell falsa de una sesión: cada atacante tiene su propio directorio de trabajo."""
 
     def __init__(
         self,

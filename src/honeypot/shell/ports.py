@@ -2,6 +2,7 @@
 
 from typing import Protocol
 
+
 class ResponseStore(Protocol):
     """Guarda respuestas en cache y registra de donde salio cada una"""
 

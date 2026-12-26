@@ -2,17 +2,16 @@
 
 import sqlite3
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Annotated
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from honeypot.config import Settings
 from honeypot.db import queries
-from pathlib import Path
-from fastapi import Request
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 settings = Settings()
 app = FastAPI(title="Honeypot Dashboard", version="1.0")
@@ -46,9 +45,6 @@ def index() -> FileResponse:
 @app.get("/sessions/{session_id}", include_in_schema=False)
 def session_page(session_id: str) -> FileResponse:
     return FileResponse(STATIC_DIR / "session.html")
-
-def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
 
 
 def get_db() -> Iterator[sqlite3.Connection]:
