@@ -1,10 +1,12 @@
 """Shell falsa: interpreta los comandos del atacante."""
 
 import logging
+import time
 
 from honeypot.filesystem import HOME, Directory, FakeFilesystem, File
 from honeypot.llm import LLMClient, LLMError
 from honeypot.prompts import SYSTEM_PROMPT, build_prompt
+from honeypot.storage import Storage
 
 log = logging.getLogger("honeypot")
 
@@ -43,12 +45,21 @@ def clean_output(text: str) -> str:
 class Shell:
     """Una shell por sesion: cada atacante tiene su propia shell, con su propio directorio de trabajo y variables de entorno."""
 
-    def __init__(self, llm: LLMClient | None = None, max_llm_calls: int = 20) -> None:
+    def __init__(
+        self,
+        llm: LLMClient | None = None,
+        max_llm_calls: int = 20,
+        storage: Storage | None = None,
+        session_id: str = "",
+    ) -> None:
+
         self.fs = FakeFilesystem()
         self.cwd = HOME
         self.llm = llm
         self.max_llm_calls = max_llm_calls
         self.llm_calls = 0
+        self.storage = storage
+        self.session_id = session_id
 
     def prompt(self) -> str:
         if self.cwd == HOME:
@@ -96,23 +107,45 @@ class Shell:
         return await self.ask_llm(command, name)
 
     async def ask_llm(self, command: str, name: str) -> str:
-        """Último recurso: le pide al LLM la salida de un comando desconocido."""
+        """Último recurso: caché primero, LLM después, 'command not found' si todo falla."""
         not_found = f"-bash: {name}: command not found"
 
         if self.llm is None:
             return not_found
+
+        if self.storage:
+            cached = self.storage.get_cached(self.cwd, command)
+            if cached is not None:
+                self.record(command, "cache", 0)
+                return cached
+
         if self.llm_calls >= self.max_llm_calls:
             log.info("Límite de LLM alcanzado | comando=%s", command)
+            self.record(command, "limit", None)
             return not_found
 
         self.llm_calls += 1
+        start = time.perf_counter()
         try:
             output = await self.llm.complete(SYSTEM_PROMPT, build_prompt(command, self.cwd))
         except LLMError as exc:
             log.warning("LLM falló | comando=%s | error=%s", command, exc)
+            self.record(command, "error", self.elapsed_ms(start))
             return not_found
 
-        return clean_output(output)
+        output = clean_output(output)
+        if self.storage:
+            self.storage.save_cache(self.cwd, command, output)
+        self.record(command, "llm", self.elapsed_ms(start))
+        return output
+
+    def record(self, command: str, source: str, latency_ms: int | None) -> None:
+        if self.storage:
+            self.storage.record_llm_call(self.session_id, command, source, latency_ms)
+
+    @staticmethod
+    def elapsed_ms(start: float) -> int:
+        return round((time.perf_counter() - start) * 1000)
 
     def pwd(self, args: str) -> str:
         return self.cwd

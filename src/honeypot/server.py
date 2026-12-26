@@ -32,7 +32,7 @@ async def handle_client(
     """Maneja a sesion: lo que el atacante escribe despues de loguearse"""
     ip = process.get_extra_info("peername")[0]
     session_id = process.get_extra_info("session_id")
-    shell = Shell(llm=llm, max_llm_calls=max_llm_calls)
+    shell = Shell(llm=llm, max_llm_calls=max_llm_calls, storage=storage, session_id=session_id)
 
     # caso 1: el atacante se loguea y escribe un comando (ssh root@honeypot "uname -a")
     if process.command:

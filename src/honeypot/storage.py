@@ -28,6 +28,23 @@ CREATE TABLE IF NOT EXISTS commands (
     command TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS llm_cache (
+    cwd TEXT NOT NULL,
+    command TEXT NOT NULL,
+    output TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (cwd, command)
+);
+
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    command TEXT NOT NULL,
+    source TEXT NOT NULL,
+    latency_ms INTEGER,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -73,6 +90,31 @@ class Storage:
             self.conn.execute(
                 "INSERT INTO commands (session_id, command, created_at) VALUES (?, ?, ?)",
                 (session_id, command, now()),
+            )
+
+    def get_cached(self, cwd: str, command: str) -> str | None:
+        row = self.conn.execute(
+            "SELECT output FROM llm_cache WHERE cwd = ? AND command = ?",
+            (cwd, command),
+        ).fetchone()
+        return row[0] if row else None
+
+    def save_cache(self, cwd: str, command: str, output: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO llm_cache (cwd, command, output, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (cwd, command, output, now()),
+            )
+
+    def record_llm_call(
+        self, session_id: str, command: str, source: str, latency_ms: int | None
+    ) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO llm_calls (session_id, command, source, latency_ms, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (session_id, command, source, latency_ms, now()),
             )
 
     def close(self) -> None:
