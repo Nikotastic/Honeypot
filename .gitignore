@@ -224,3 +224,6 @@ __marimo__/
 
 # Llave de servidor 
 ssh_host_key*
+
+# Base de datos con datos de los atacantes
+honeypot.db

@@ -1,10 +1,14 @@
 import asyncio
 import logging
+from functools import partial
 
 import asyncssh
 
 from honeypot.commands import Shell
 from honeypot.filesystem import HONEYTOKEN_PASSWORD
+from honeypot.storage import Storage
+
+DB_PATH = "honeypot.db"
 
 """ Se encarga de manejar la conexion SSH: logueo, shell interactiva y comandos directos. """
 
@@ -25,58 +29,17 @@ WELCOME = (
 log = logging.getLogger("honeypot")
 
 
-class HoneypotSSHServer(asyncssh.SSHServer):
-    """Maneja una conexion: se crea una instancia nueva para cada conexion entrante."""
-
-    def __init__(self) -> None:
-        self.ip = "desconocida"
-        self.failed_attempts = 0
-
-    # Metodos de asyncssh.SSHServer
-
-    # connection_made sabemos que se ha establecido una conexion entrante y podemos obtener la direccion IP del atacante
-    def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
-        self.ip, _port = conn.get_extra_info("peername")
-        log.info("Conexion entrante desde %s", self.ip)
-
-    # connection_lost sabemos que la conexion se ha cerrado
-    def connection_lost(self, exc: Exception | None) -> None:
-        log.info("Conexion perdida desde %s" % self.ip)
-
-    # begin_auth y validate_password son metodos de autenticacion: se llaman cuando el atacante intenta loguearse con un usuario y contraseña
-    def begin_auth(self, username: str) -> bool:
-        return True
-
-    def password_auth_supported(self) -> bool:
-        return True
-
-    # validate_password se llama con cada intento. Rechaza el primero y acepta el siguiente. Si un servidor acepta cualquier contraseña al primer intento, es sospechoso, porque los servidores reales no hacen eso.
-    def validate_password(self, username: str, password: str) -> bool:
-        log.info(
-            "Intento de login  | ip=%s | usuario=%s | contraseña=%s", self.ip, username, password
-        )
-
-        if password == HONEYTOKEN_PASSWORD:
-            log.warning("🚨 HONEYTOKEN USADO | ip=%s | usuario=%s", self.ip, username)
-            return True
-
-        if self.failed_attempts < FAILED_ATTEMPTS_BEFORE_LOGIN:
-            self.failed_attempts += 1
-            return False
-
-        log.info("Login exitoso | ip=%s | usuario=%s", self.ip, username)
-        return True
-
-
 # Maneja la sesion: lo que el atacante escribe despues de loguearse
-async def handle_client(process: asyncssh.SSHServerProcess) -> None:
+async def handle_client(process: asyncssh.SSHServerProcess, storage: Storage) -> None:
     """Maneja a sesion: lo que el atacante escribe despues de loguearse"""
     ip = process.get_extra_info("peername")[0]
+    session_id = process.get_extra_info("session_id")
     shell = Shell()
 
     # caso 1: el atacante se loguea y escribe un comando (ssh root@honeypot "uname -a")
     if process.command:
         log.info("Comando directo | ip=%s | comando=%s", ip, process.command)
+        storage.record_command(session_id, process.command)
         process.stdout.write(shell.respond(process.command))
         process.exit(0)
         return
@@ -107,7 +70,7 @@ async def handle_client(process: asyncssh.SSHServerProcess) -> None:
             continue
 
         log.info("Comando | ip=%s comando=%s", ip, command)
-
+        storage.record_command(session_id, command)
         if command in ("exit", "logout"):
             break
 
@@ -116,18 +79,70 @@ async def handle_client(process: asyncssh.SSHServerProcess) -> None:
     process.exit(0)
 
 
+class HoneypotSSHServer(asyncssh.SSHServer):
+    """Maneja una conexión: se crea una instancia nueva por cada atacante."""
+
+    def __init__(self, storage: Storage) -> None:
+        self.storage = storage
+        self.ip = "desconocida"
+        self.session_id = ""
+        self.failed_attempts = 0
+
+    def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
+        self.ip, _port = conn.get_extra_info("peername")
+        self.session_id = self.storage.start_session(self.ip)
+        conn.set_extra_info(session_id=self.session_id)
+        log.info("Conexion entrante desde %s", self.ip)
+
+    def connection_lost(self, exc: Exception | None) -> None:
+        self.storage.end_session(self.session_id)
+        if exc:
+            log.warning("Conexion perdida desde %s | error=%r", self.ip, exc)
+        else:
+            log.info("Conexion perdida desde %s", self.ip)
+
+    def begin_auth(self, username: str) -> bool:
+        return True
+
+    def password_auth_supported(self) -> bool:
+        return True
+
+    def validate_password(self, username: str, password: str) -> bool:
+        log.info(
+            "Intento de login | ip=%s | usuario=%s | contraseña=%s", self.ip, username, password
+        )
+
+        honeytoken = password == HONEYTOKEN_PASSWORD
+        if honeytoken:
+            log.warning("🚨 HONEYTOKEN USADO | ip=%s | usuario=%s", self.ip, username)
+
+        success = honeytoken or self.failed_attempts >= FAILED_ATTEMPTS_BEFORE_LOGIN
+        if not success:
+            self.failed_attempts += 1
+
+        self.storage.record_login(self.session_id, username, password, success, honeytoken)
+
+        if success:
+            log.info("Login exitoso | ip=%s | usuario=%s", self.ip, username)
+        return success
+
+
 # Inicia el servidor SSH
 async def start_server() -> None:
-    await asyncssh.create_server(
-        HoneypotSSHServer,
-        HOST,
-        PORT,
-        server_host_keys=[HOST_KEY],
-        server_version=SERVER_VERSION,
-        process_factory=handle_client,
-    )
-    log.info("Honeypot escuchando en %s:%s", HOST, PORT)
-    await asyncio.Event().wait()  # Mantener el servidor en ejecución
+    storage = Storage(DB_PATH)
+    try:
+        await asyncssh.create_server(
+            partial(HoneypotSSHServer, storage=storage),
+            HOST,
+            PORT,
+            server_host_keys=[HOST_KEY],
+            server_version=SERVER_VERSION,
+            process_factory=partial(handle_client, storage=storage),
+        )
+        log.info("Honeypot escuchando en %s:%s", HOST, PORT)
+        await asyncio.Event().wait()  # Mantener el servidor en ejecución
+    finally:
+        storage.close()
 
 
 def main() -> None:
