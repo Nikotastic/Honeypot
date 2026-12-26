@@ -1,8 +1,15 @@
 """Shell falsa: interpreta los comandos del atacante."""
 
+import logging
+
 from honeypot.filesystem import HOME, Directory, FakeFilesystem, File
+from honeypot.llm import LLMClient, LLMError
+from honeypot.prompts import SYSTEM_PROMPT, build_prompt
+
+log = logging.getLogger("honeypot")
 
 HOSTNAME = "srv-prod-01"
+MAX_OUTPUT_LINES = 40
 
 # Comando que responde segun el tecto completo del comando
 EXACT = {
@@ -27,12 +34,21 @@ BY_NAME = {
 SILENT = {"export", "unset", "clear", "history"}
 
 
+def clean_output(text: str) -> str:
+    """Limpia la respuesta del LLM para que parezca salida de terminal."""
+    lines = [line for line in text.strip("\n").splitlines() if not line.startswith("```")]
+    return "\n".join(lines[:MAX_OUTPUT_LINES]).rstrip()
+
+
 class Shell:
     """Una shell por sesion: cada atacante tiene su propia shell, con su propio directorio de trabajo y variables de entorno."""
 
-    def __init__(self) -> None:
+    def __init__(self, llm: LLMClient | None = None, max_llm_calls: int = 20) -> None:
         self.fs = FakeFilesystem()
         self.cwd = HOME
+        self.llm = llm
+        self.max_llm_calls = max_llm_calls
+        self.llm_calls = 0
 
     def prompt(self) -> str:
         if self.cwd == HOME:
@@ -43,13 +59,13 @@ class Shell:
             location = self.cwd
         return f"root@{HOSTNAME}:{location}# "
 
-    def respond(self, line: str) -> str:
+    async def respond(self, line: str) -> str:
         """Responde una línea completa, que puede traer varios comandos separados por ';'."""
         outputs = []
         for command in line.split(";"):
             command = command.strip()
             if command:
-                output = self.run_one(command)
+                output = await self.run_one(command)
                 if output:
                     outputs.append(output)
 
@@ -57,12 +73,16 @@ class Shell:
             return ""
         return "\n".join(outputs).replace("\n", "\r\n") + "\r\n"
 
-    def run_one(self, command: str) -> str:
+    async def run_one(self, command: str) -> str:
         if command in EXACT:
             return EXACT[command]
 
         name, _, args = command.partition(" ")
         args = args.strip()
+
+        # Con tuberías o redirecciones, nuestras respuestas fijas no sirven
+        if "|" in command or ">" in command:
+            return await self.ask_llm(command, name)
 
         handlers = {"cd": self.cd, "pwd": self.pwd, "ls": self.ls, "cat": self.cat}
         if name in handlers:
@@ -73,7 +93,26 @@ class Shell:
             return BY_NAME[name]
         if name in SILENT:
             return ""
-        return f"-bash: {name}: command not found"
+        return await self.ask_llm(command, name)
+
+    async def ask_llm(self, command: str, name: str) -> str:
+        """Último recurso: le pide al LLM la salida de un comando desconocido."""
+        not_found = f"-bash: {name}: command not found"
+
+        if self.llm is None:
+            return not_found
+        if self.llm_calls >= self.max_llm_calls:
+            log.info("Límite de LLM alcanzado | comando=%s", command)
+            return not_found
+
+        self.llm_calls += 1
+        try:
+            output = await self.llm.complete(SYSTEM_PROMPT, build_prompt(command, self.cwd))
+        except LLMError as exc:
+            log.warning("LLM falló | comando=%s | error=%s", command, exc)
+            return not_found
+
+        return clean_output(output)
 
     def pwd(self, args: str) -> str:
         return self.cwd

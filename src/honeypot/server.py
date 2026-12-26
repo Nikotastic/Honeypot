@@ -9,6 +9,7 @@ import asyncssh
 from honeypot.commands import Shell
 from honeypot.config import Settings
 from honeypot.filesystem import HONEYTOKEN_PASSWORD
+from honeypot.llm import LLMClient, build_llm
 from honeypot.storage import Storage
 
 SERVER_VERSION = "OpenSSH_8.9p1 Ubuntu-3ubuntu0.6"
@@ -25,17 +26,19 @@ log = logging.getLogger("honeypot")
 
 
 # Maneja la sesion: lo que el atacante escribe despues de loguearse
-async def handle_client(process: asyncssh.SSHServerProcess, storage: Storage) -> None:
+async def handle_client(
+    process: asyncssh.SSHServerProcess, storage: Storage, llm: LLMClient | None, max_llm_calls: int
+) -> None:
     """Maneja a sesion: lo que el atacante escribe despues de loguearse"""
     ip = process.get_extra_info("peername")[0]
     session_id = process.get_extra_info("session_id")
-    shell = Shell()
+    shell = Shell(llm=llm, max_llm_calls=max_llm_calls)
 
     # caso 1: el atacante se loguea y escribe un comando (ssh root@honeypot "uname -a")
     if process.command:
         log.info("Comando directo | ip=%s | comando=%s", ip, process.command)
         storage.record_command(session_id, process.command)
-        process.stdout.write(shell.respond(process.command))
+        process.stdout.write(await shell.respond(process.command))
         process.exit(0)
         return
 
@@ -64,12 +67,13 @@ async def handle_client(process: asyncssh.SSHServerProcess, storage: Storage) ->
         if not command:
             continue
 
-        log.info("Comando | ip=%s comando=%s", ip, command)
+        log.info("Comando | ip=%s | comando=%s", ip, command)
         storage.record_command(session_id, command)
+
         if command in ("exit", "logout"):
             break
 
-        process.stdout.write(shell.respond(command))
+        process.stdout.write(await shell.respond(command))
 
     process.exit(0)
 
@@ -126,6 +130,8 @@ class HoneypotSSHServer(asyncssh.SSHServer):
 async def start_server() -> None:
     settings = Settings()
     storage = Storage(settings.db_path)
+    llm = build_llm(settings)
+    log.info("IA: %s", settings.gemini_model if llm else "desactivada")
     try:
         await asyncssh.create_server(
             partial(HoneypotSSHServer, storage=storage),
@@ -133,7 +139,12 @@ async def start_server() -> None:
             settings.port,
             server_host_keys=[settings.host_key],
             server_version=SERVER_VERSION,
-            process_factory=partial(handle_client, storage=storage),
+            process_factory=partial(
+                handle_client,
+                storage=storage,
+                llm=llm,
+                max_llm_calls=settings.llm_max_calls_per_session,
+            ),
         )
         log.info("Honeypot escuchando en %s:%s", settings.host, settings.port)
         await (
