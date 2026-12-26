@@ -70,3 +70,20 @@ def test_readonly_connection_cannot_write(db_path):
 
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute("DELETE FROM sessions")
+
+def test_index_serves_html(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+
+
+def test_pages_send_strict_content_security_policy(client):
+    csp = client.get("/").headers["content-security-policy"]
+
+    assert "script-src 'self'" in csp
+    assert "unsafe-inline" not in csp
+
+
+def test_static_script_is_served(client):
+    assert client.get("/static/app.js").status_code == 200

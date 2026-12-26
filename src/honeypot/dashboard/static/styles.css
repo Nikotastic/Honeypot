@@ -1,0 +1,65 @@
+:root {
+  color-scheme: dark;
+  --page: #111111;
+  --surface: #191919;
+  --border: #2a2a2a;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --series-1: #338ced;
+  --track: #242424;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 2rem 1.5rem;
+  background: var(--page);
+  color: var(--text-primary);
+}
+
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+h1 { margin: 0 0 1.5rem; font-size: 1.6rem; }
+h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; }
+.muted { color: var(--text-secondary); }
+
+.card, .tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.card { padding: 1.25rem; margin-bottom: 1.25rem; overflow-x: auto; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.tile { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.tile .value { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .label { font-size: 0.85rem; color: var(--text-secondary); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+.grid .card { margin-bottom: 0; }
+.grid + .card { margin-top: 1.25rem; }
+
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.bars .track { height: 10px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.bars .bar { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+.bars .count { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+th { color: var(--text-secondary); font-weight: 500; }
+td { font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: #202020; }

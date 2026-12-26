@@ -9,9 +9,38 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 
 from honeypot.config import Settings
 from honeypot.db import queries
+from pathlib import Path
+from fastapi import Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 settings = Settings()
 app = FastAPI(title="Honeypot Dashboard", version="1.0")
+
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self'; object-src 'none'; frame-ancestors 'none'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Agrega cabeceras de seguridad a todas las respuestas."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    # /docs usa scripts de un CDN, así que la CSP estricta no le aplica
+    if not request.url.path.startswith(("/docs", "/openapi.json")):
+        response.headers["Content-Security-Policy"] = CSP
+    return response
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 def get_db() -> Iterator[sqlite3.Connection]:

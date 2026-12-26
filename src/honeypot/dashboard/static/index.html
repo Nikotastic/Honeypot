@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot · Dashboard</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <script src="../static/app.js" defer></script>
+</head>
+<body>
+    <header>
+        <h1>Honeypot</h1>
+        <p id="status" class="muted">Cargando…</p>
+    </header>
+
+    <section id="summary" class="tiles" aria-label="Resumen"></section>
+
+    <div class="grid">
+    <section class="card">
+      <h2>Contraseñas más probadas</h2>
+      <ol id="passwords" class="bars"></ol>
+    </section>
+    <section class="card">
+      <h2>Comandos más usados</h2>
+      <ol id="commands" class="bars"></ol>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Respuestas de la IA</h2>
+    <table>
+      <thead><tr><th>Origen</th><th>Respuestas</th><th>Tiempo promedio</th></tr></thead>
+      <tbody id="llm"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Sesiones recientes</h2>
+    <table>
+      <thead><tr><th>Inicio</th><th>IP</th><th>Duración</th><th>Logins</th><th>Comandos</th></tr></thead>
+      <tbody id="sessions"></tbody>
+    </table>
+  </section>
+</body>
+</html>
