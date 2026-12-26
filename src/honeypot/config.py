@@ -25,3 +25,7 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
     llm_max_calls_per_session: int = 20
     llm_timeout_seconds: float = 4.0
+
+    # Dashboard
+    dashboard_host: str = "127.0.0.1"
+    dashboard_port: int = 8080
